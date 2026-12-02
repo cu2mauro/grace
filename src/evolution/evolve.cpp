@@ -50,6 +50,7 @@
 #include <grace/utils/riemann_solvers.hh>
 #include <grace/utils/tstep_utils.hh>
 #include <grace/physics/grmhd.hh>
+#include <grace/physics/higgsless_bag.hh>
 #include <grace/physics/eos/eos_base.hh>
 #include <grace/physics/eos/eos_storage.hh>
 #if GRACE_METRIC_EVOL == GRACE_METRIC_EVOL_Z4
@@ -1751,6 +1752,7 @@ void advance_substep( double const t, double const dt, double const dtfact
     boundary_outflow_t::get().accumulate(dt, dtfact) ;
     //**************************************************************************************************/
     add_fluxes_and_source_terms<eos_t>(t,dt,dtfact,new_state,old_state,new_stag_state,old_stag_state) ;
+    add_bag_source_terms(t,dt,dtfact,new_state) ;
     //**************************************************************************************************/
     reflux_correct_emfs(emf_context) ;
     //**************************************************************************************************/

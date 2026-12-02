@@ -800,3 +800,45 @@ grmhd:
       description: >
         Radial velocity perturbation amplitude 
     
+
+  higgsless_bag:
+    type: schema
+    description: >
+      Higgsless bag model (flat space): prescribed vacuum energy eps(x,t),
+      eps_b inside the planar bubble |x - x_n| < v_w (t - t_n), eps_s outside.
+      Adds -d_t eps to tau and +d_x eps to S_x.
+    enabled:
+      type: bool
+      default: false
+      description: >
+        Switch on the vacuum-energy source terms
+    x_n:
+      type: double
+      default: 0.0
+      range: "(*,*)"
+      description: >
+        Nucleation position (bubble center)
+    t_n:
+      type: double
+      default: 0.0
+      range: "(*,*)"
+      description: >
+        Nucleation time
+    v_w:
+      type: double
+      default: 0.5
+      range: "(0,1)"
+      description: >
+        Wall speed
+    eps_s:
+      type: double
+      default: 0.0
+      range: "(*,*)"
+      description: >
+        Vacuum energy in the symmetric (outer) phase
+    eps_b:
+      type: double
+      default: 0.0
+      range: "(*,*)"
+      description: >
+        Vacuum energy in the broken (inner) phase
