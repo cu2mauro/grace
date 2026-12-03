@@ -842,3 +842,9 @@ grmhd:
       range: "(*,*)"
       description: >
         Vacuum energy in the broken (inner) phase
+    wall_width:
+      type: double
+      default: 0.0
+      range: "[0,*)"
+      description: >
+        Wall width w of the tanh profile; 0 = sharp wall

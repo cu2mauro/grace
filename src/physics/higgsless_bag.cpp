@@ -21,6 +21,7 @@ bag_params_t get_bag_params()
     p.v_w     = get_param<double>("grmhd","higgsless_bag","v_w") ;
     p.eps_s   = get_param<double>("grmhd","higgsless_bag","eps_s") ;
     p.eps_b   = get_param<double>("grmhd","higgsless_bag","eps_b") ;
+    p.w       = get_param<double>("grmhd","higgsless_bag","wall_width") ;
     return p ;
 }
 
