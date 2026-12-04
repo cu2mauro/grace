@@ -848,3 +848,32 @@ grmhd:
       range: "[0,*)"
       description: >
         Wall width w of the tanh profile; 0 = sharp wall
+    dim:
+      type: int
+      default: 1
+      range: "[1,2]"
+      description: >
+        1: planar walls (distance |x - x_k|); 2: circular bubbles in (x,y)
+    bubbles_x:
+      type: list
+      item_type: double
+      range: "(*,*)"
+      default: []
+      description: >
+        Bubble centers x_k. Non-empty (or dim = 2) selects the general path
+        (union of tanh bubbles, quadrature averages, wall_width > 0 required);
+        empty = single bubble at x_n, t_n
+    bubbles_y:
+      type: list
+      item_type: double
+      range: "(*,*)"
+      default: []
+      description: >
+        Bubble centers y_k (dim = 2); empty = all 0
+    bubbles_t:
+      type: list
+      item_type: double
+      range: "(*,*)"
+      default: []
+      description: >
+        Nucleation times t_k (same length as bubbles_x)

@@ -9,6 +9,9 @@
 #include <grace/amr/amr_functions.hh>
 #include <grace/coordinates/coordinate_systems.hh>
 #include <grace/utils/grace_utils.hh>
+#include <grace/errors/assert.hh>
+
+#include <vector>
 
 namespace grace {
 
@@ -22,6 +25,23 @@ bag_params_t get_bag_params()
     p.eps_s   = get_param<double>("grmhd","higgsless_bag","eps_s") ;
     p.eps_b   = get_param<double>("grmhd","higgsless_bag","eps_b") ;
     p.w       = get_param<double>("grmhd","higgsless_bag","wall_width") ;
+
+    p.dim = get_param<int>("grmhd","higgsless_bag","dim") ;
+    auto bx = get_param<std::vector<double>>("grmhd","higgsless_bag","bubbles_x") ;
+    auto by = get_param<std::vector<double>>("grmhd","higgsless_bag","bubbles_y") ;
+    auto bt = get_param<std::vector<double>>("grmhd","higgsless_bag","bubbles_t") ;
+    p.general = p.dim > 1 or !bx.empty() ;
+    if ( bx.empty() ) { bx = {p.x_n} ; bt = {p.t_n} ; }     // single bubble from x_n, t_n
+    if ( by.empty() ) by.assign(bx.size(), 0.) ;
+    ASSERT( bt.size() == bx.size() and by.size() == bx.size() and bx.size() <= BAG_MAX_BUBBLES,
+            "higgsless_bag: bubbles_x/y/t must have equal length <= " << BAG_MAX_BUBBLES ) ;
+    ASSERT( !p.general or p.w > 0., "higgsless_bag: bubble list or dim = 2 requires wall_width > 0" ) ;
+    p.nb = static_cast<int>(bx.size()) ;
+    for ( int k = 0 ; k < p.nb ; ++k ) { p.bx[k] = bx[k] ; p.by[k] = by[k] ; p.bt[k] = bt[k] ; }
+    p.L[0]   = get_param<double>("amr","xmax") - get_param<double>("amr","xmin") ;
+    p.L[1]   = get_param<double>("amr","ymax") - get_param<double>("amr","ymin") ;
+    p.per[0] = get_param<bool>("amr","periodic_x") ;
+    p.per[1] = get_param<bool>("amr","periodic_y") ;
     return p ;
 }
 
@@ -52,6 +72,22 @@ void add_bag_source_terms( double const t, double const dt, double const dtfact
         double x_lo[3], x_hi[3] ;
         dcoords.get_physical_coordinates(i,j,k,q,c_lo,x_lo,1) ;
         dcoords.get_physical_coordinates(i,j,k,q,c_hi,x_hi,1) ;
+
+        if ( bag.general ) {
+            double c_ylo[3] = {0.5,0.,0.5}, c_yhi[3] = {0.5,1.,0.5} ;
+            double y_lo[3], y_hi[3] ;
+            dcoords.get_physical_coordinates(i,j,k,q,c_ylo,y_lo,1) ;
+            dcoords.get_physical_coordinates(i,j,k,q,c_yhi,y_hi,1) ;
+            double const x0 = x_lo[0], x1 = x_hi[0], y0 = y_lo[1], y1 = y_hi[1] ;
+            new_state(VEC(i,j,k),TAU_,q) += dtfact * ( bag_eps_cell_gen(bag, x0, x1, y0, y1, t)
+                                                     - bag_eps_cell_gen(bag, x0, x1, y0, y1, t+dt) ) ;
+            new_state(VEC(i,j,k),SX_,q)  += dt * dtfact * idx(0,q)
+                * ( bag_eps_face_gen(bag, 0, x1, y0, y1, t, t+dt) - bag_eps_face_gen(bag, 0, x0, y0, y1, t, t+dt) ) ;
+            if ( bag.dim == 2 )
+            new_state(VEC(i,j,k),SY_,q)  += dt * dtfact * idx(1,q)
+                * ( bag_eps_face_gen(bag, 1, y1, x0, x1, t, t+dt) - bag_eps_face_gen(bag, 1, y0, x0, x1, t, t+dt) ) ;
+            return ;
+        }
 
         double const dtau = bag_eps_cell(bag, x_lo[0], x_hi[0], t)
                           - bag_eps_cell(bag, x_lo[0], x_hi[0], t+dt) ;
