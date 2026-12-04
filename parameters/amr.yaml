@@ -164,7 +164,7 @@ amr:
 
   refinement_criterion:
     type: keyword
-    allowed: ["FLASH_second_deriv", "simple_threshold", "gradient", "shear", "binary_tracker"]
+    allowed: ["FLASH_second_deriv", "simple_threshold", "gradient", "shear", "binary_tracker", "higgsless_wall"]
     default: "FLASH_second_deriv"
     description: > 
       Criterion for refinement/derefinement 
@@ -201,6 +201,14 @@ amr:
     default: false 
     description: >
       Is the variable used in refinement an auxiliary variable?
+
+  higgsless_wall_buffer:
+    type: double 
+    range: "[0,*)"
+    default: 0.
+    description: >
+      higgsless_wall criterion: refine within this distance of a bag-model wall
+      (grmhd.higgsless_bag); elsewhere the gradient criterion on refinement_criterion_var applies.
 
   FLASH_criterion_eps:
     type: double 

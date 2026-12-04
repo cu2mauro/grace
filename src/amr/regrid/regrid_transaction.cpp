@@ -60,6 +60,7 @@
 
 #include <grace/coordinates/coordinates.hh>
 #include <grace/coordinates/coordinate_systems.hh>
+#include <grace/system/runtime_functions.hh>
 
 namespace grace { namespace amr {
 
@@ -125,6 +126,14 @@ void regrid_transaction_t::evaluate_criterion() {
         amr::shear_criterion<decltype(vx)> kernel{ VEC(vx,vy,vz) } ; 
         evaluate_regrid_criterion( d_regrid_flags
                                 , kernel) ;
+    } else if ( ref_criterion == "higgsless_wall" ) {
+        auto bag = get_bag_params() ;
+        ASSERT( bag.enabled, "higgsless_wall criterion requires grmhd.higgsless_bag.enabled" ) ;
+        auto dcoords = coordinate_system::get().get_device_coord_system() ;
+        amr::higgsless_wall_criterion<decltype(u),decltype(dcoords)> kernel{
+            u, bag, dcoords, get_param<double>("amr","higgsless_wall_buffer"), get_simulation_time() } ;
+        evaluate_regrid_criterion( d_regrid_flags
+                                 , kernel) ;
     } else if ( ref_criterion == "binary_tracker") {
         evaluate_binary_tracker_criterion(d_regrid_flags) ; 
     } else {

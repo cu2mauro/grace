@@ -152,6 +152,35 @@ bag_eps_face(bag_params_t const& p, double x, double t0, double t1)
 }
 
 //! Adds the step-averaged sources -d_t eps (to tau) and +d_i eps (to S_x, and S_y if dim = 2)
+/* ------------------------------- AMR ------------------------------------- */
+//! Distance of (x,y) from the center of bubble k (minimum image; dim 1: |x - x_k|).
+KOKKOS_INLINE_FUNCTION double
+bag_center_dist(bag_params_t const& p, int k, double x, double y)
+{
+    double dx = x - p.bx[k] ;
+    if ( p.per[0] ) dx -= p.L[0] * round(dx / p.L[0]) ;
+    if ( p.dim == 1 ) return fabs(dx) ;
+    double dy = y - p.by[k] ;
+    if ( p.per[1] ) dy -= p.L[1] * round(dy / p.L[1]) ;
+    return sqrt(dx*dx + dy*dy) ;
+}
+
+//! True if (x,y) lies within buf of a wall present at time t: |r_k - v_w (t - t_k)| < buf.
+//! Also true before nucleation, at the site, once t_k - t < buf / v_w (pre-refinement).
+//! Wall points deeper than buf inside another bubble are ignored (merged walls).
+KOKKOS_INLINE_FUNCTION bool
+bag_near_wall(bag_params_t const& p, double x, double y, double t, double buf)
+{
+    for ( int k = 0 ; k < p.nb ; ++k ) {
+        if ( fabs(bag_center_dist(p, k, x, y) - p.v_w * (t - p.bt[k])) >= buf ) continue ;
+        bool swallowed = false ;
+        for ( int j = 0 ; j < p.nb and !swallowed ; ++j )
+            swallowed = j != k and bag_center_dist(p, j, x, y) < p.v_w * (t - p.bt[j]) - buf ;
+        if ( !swallowed ) return true ;
+    }
+    return false ;
+}
+
 //! over [t, t+dt], weighted by the RK stage factor dtfact.
 void add_bag_source_terms( double const t, double const dt, double const dtfact
                          , var_array_t& new_state ) ;

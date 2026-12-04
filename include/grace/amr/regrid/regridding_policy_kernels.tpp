@@ -32,6 +32,7 @@
 #include <Kokkos_Core.hpp>
 
 #include <grace/utils/grace_utils.hh>
+#include <grace/physics/higgsless_bag.hh>
 
 namespace grace { namespace amr {
 /**
@@ -176,6 +177,33 @@ struct simple_threshold_criterion {
     }
 } ; 
 
+
+/**
+* @brief Higgsless bag: refine within a buffer of the prescribed walls,
+*        elsewhere use the gradient criterion on the chosen variable.
+*        Near a wall it returns a huge value, so the block is always refined.
+* \ingroup amr
+*/
+template< typename ViewT, typename CoordT >
+struct higgsless_wall_criterion {
+
+    ViewT u ;            //!< Variable for the gradient criterion away from walls
+    bag_params_t bag ;
+    CoordT dcoords ;
+    double buf, t ;      //!< Wall buffer (length), current time
+
+    double GRACE_ALWAYS_INLINE GRACE_HOST_DEVICE
+    operator()  ( VEC( int const & i
+                     , int const & j
+                     , int const & k )
+                , int const& q ) const
+    {
+        double c[3] = {0.5,0.5,0.5}, x[3] ;
+        dcoords.get_physical_coordinates(i,j,k,q,c,x,1) ;
+        if ( bag_near_wall(bag, x[0], x[1], t, buf) ) return 1e300 ;
+        return gradient_criterion<ViewT>{u}(VEC(i,j,k),q) ;
+    }
+} ;
 
 }} /* namespace grace::amr */
 
