@@ -804,26 +804,15 @@ grmhd:
   higgsless_bag:
     type: schema
     description: >
-      Higgsless bag model (flat space): prescribed vacuum energy eps(x,t),
-      eps_b inside the planar bubble |x - x_n| < v_w (t - t_n), eps_s outside.
-      Adds -d_t eps to tau and +d_x eps to S_x.
+      Higgsless bag model (flat space, Cartesian): prescribed vacuum energy
+      eps(x,t) = eps_s - (eps_s - eps_b) phi, phi = union of tanh bubbles of
+      radius v_w (t - t_k) around (x_k, y_k, z_k). Adds -d_t eps to tau and
+      +d_i eps to S_i (i < dim).
     enabled:
       type: bool
       default: false
       description: >
         Switch on the vacuum-energy source terms
-    x_n:
-      type: double
-      default: 0.0
-      range: "(*,*)"
-      description: >
-        Nucleation position (bubble center)
-    t_n:
-      type: double
-      default: 0.0
-      range: "(*,*)"
-      description: >
-        Nucleation time
     v_w:
       type: double
       default: 0.5
@@ -847,33 +836,42 @@ grmhd:
       default: 0.0
       range: "[0,*)"
       description: >
-        Wall width w of the tanh profile; 0 = sharp wall
+        Wall width w of the tanh profile; 0 = sharp wall (dim = 1 and a
+        single bubble only, exact averages)
     dim:
       type: int
       default: 1
-      range: "[1,2]"
+      range: "[1,3]"
       description: >
-        1: planar walls (distance |x - x_k|); 2: circular bubbles in (x,y)
+        Coordinates entering the distance to the centers: 1: x (planar walls),
+        2: x,y (cylinders along z), 3: x,y,z (spheres). Center components
+        beyond dim are ignored
     bubbles_x:
       type: list
       item_type: double
       range: "(*,*)"
       default: []
       description: >
-        Bubble centers x_k. Non-empty (or dim = 2) selects the general path
-        (union of tanh bubbles, quadrature averages, wall_width > 0 required);
-        empty = single bubble at x_n, t_n
+        Bubble centers, x component. bubbles_x/y/z/t: one entry per bubble,
+        equal length (1 to 64)
     bubbles_y:
       type: list
       item_type: double
       range: "(*,*)"
       default: []
       description: >
-        Bubble centers y_k (dim = 2); empty = all 0
+        Bubble centers, y component
+    bubbles_z:
+      type: list
+      item_type: double
+      range: "(*,*)"
+      default: []
+      description: >
+        Bubble centers, z component
     bubbles_t:
       type: list
       item_type: double
       range: "(*,*)"
       default: []
       description: >
-        Nucleation times t_k (same length as bubbles_x)
+        Nucleation times t_k
