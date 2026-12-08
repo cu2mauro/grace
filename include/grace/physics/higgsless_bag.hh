@@ -23,7 +23,8 @@ struct bag_params_t {
     double v_w ;        //!< wall speed
     double eps_s ;      //!< vacuum energy, symmetric phase
     double eps_b ;      //!< vacuum energy, broken phase
-    double w ;          //!< wall width (tanh profile); 0 = sharp wall (dim = 1, one bubble only)
+    double w ;          //!< wall width = 1/(max slope of the profile); 0 = sharp wall (dim = 1, one bubble only)
+    int    profile ;    //!< wall profile: 0 tanh, 1 erf, 2 compact quintic smoothstep
     int    dim ;        //!< the distance uses the first dim coordinates: 1 planar, 2 cylindrical, 3 spherical
     int    nb ;         //!< number of bubbles
     double bx[BAG_MAX_BUBBLES], by[BAG_MAX_BUBBLES], bz[BAG_MAX_BUBBLES] ; //!< centers
@@ -34,8 +35,20 @@ struct bag_params_t {
 bag_params_t get_bag_params() ;
 
 /* ---------------------------- phase logic -------------------------------- */
+//! Odd step f(s), f(+-inf) = +-1, f'(0) = 1.
+KOKKOS_INLINE_FUNCTION double
+bag_step(int profile, double s)
+{
+    if ( profile == 1 ) return erf(0.88622692545275801 * s) ;          // sqrt(pi)/2
+    if ( profile == 2 ) {
+        double const x = fmin(1., fmax(-1., s / 1.875)) ;
+        return x * (15. - x*x * (10. - 3. * x*x)) / 8. ;
+    }
+    return tanh(s) ;
+}
+
 //! Broken fraction at the point x[3]: union of tanh bubbles, phi = 1 - prod_k (1 - phi_k),
-//! phi_k = [tanh((r+R)/w) - tanh((r-R)/w)]/2, R = v_w (t - t_k), r = distance in the first dim coordinates.
+//! phi_k = [f((r+R)/w) - f((r-R)/w)]/2 (f = bag_step), R = v_w (t - t_k), r = distance in the first dim coordinates.
 KOKKOS_INLINE_FUNCTION double
 bag_phi_point(bag_params_t const& p, double const* x, double t)
 {
@@ -51,7 +64,7 @@ bag_phi_point(bag_params_t const& p, double const* x, double t)
             r2 += dd*dd ;
         }
         double const r = sqrt(r2) ;
-        q *= 1. - 0.5 * ( tanh((r + R) / p.w) - tanh((r - R) / p.w) ) ;
+        q *= 1. - 0.5 * ( bag_step(p.profile, (r + R) / p.w) - bag_step(p.profile, (r - R) / p.w) ) ;
     }
     return 1. - q ;
 }

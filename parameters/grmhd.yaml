@@ -836,8 +836,15 @@ grmhd:
       default: 0.0
       range: "[0,*)"
       description: >
-        Wall width w of the tanh profile; 0 = sharp wall (dim = 1 and a
-        single bubble only, exact averages)
+        Wall width w = 1/(maximum slope of the wall profile); 0 = sharp wall
+        (dim = 1 and a single bubble only, exact averages)
+    wall_profile:
+      type: keyword
+      allowed: ["tanh", "erf", "smoothstep"]
+      default: "tanh"
+      description: >
+        Wall step f(s), s = (r - R)/w, all with f'(0) = 1: tanh(s);
+        erf(sqrt(pi) s/2); compact quintic (15x - 10x^3 + 3x^5)/8, x = s/1.875 clipped to [-1,1]
     dim:
       type: int
       default: 1

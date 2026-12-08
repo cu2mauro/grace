@@ -27,6 +27,8 @@ bag_params_t get_bag_params()
     p.eps_b   = get_param<double>("grmhd","higgsless_bag","eps_b") ;
     p.w       = get_param<double>("grmhd","higgsless_bag","wall_width") ;
     p.dim     = get_param<int>   ("grmhd","higgsless_bag","dim") ;
+    auto const prof = get_param<std::string>("grmhd","higgsless_bag","wall_profile") ;
+    p.profile = prof == "erf" ? 1 : prof == "smoothstep" ? 2 : 0 ;
 
     auto bx = get_param<std::vector<double>>("grmhd","higgsless_bag","bubbles_x") ;
     auto by = get_param<std::vector<double>>("grmhd","higgsless_bag","bubbles_y") ;
