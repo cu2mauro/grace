@@ -845,6 +845,16 @@ grmhd:
       description: >
         Wall step f(s), s = (r - R)/w, all with f'(0) = 1: tanh(s);
         erf(sqrt(pi) s/2); compact quintic (15x - 10x^3 + 3x^5)/8, x = s/1.875 clipped to [-1,1]
+    wall_cutoff:
+      type: double
+      default: 0.0
+      range: "[0,*)"
+      description: >
+        Wall cutoff s_c: the step becomes f(s)/f(s_c) for |s| < s_c and +-1 beyond
+        (continuous, phi_k exactly 0 or 1 farther than s_c w from the wall), so cells
+        and bubbles farther than s_c w from any wall are skipped. Changes the profile by
+        ~2 exp(-2 s_c) (tanh), e.g. 1.2e-5 at s_c = 6; s_c >= 19.1 is bitwise tanh.
+        0 = off (no clipping, every bubble evaluated everywhere)
     dim:
       type: int
       default: 1

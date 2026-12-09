@@ -25,6 +25,8 @@ struct bag_params_t {
     double eps_b ;      //!< vacuum energy, broken phase
     double w ;          //!< wall width = 1/(max slope of the profile); 0 = sharp wall (dim = 1, one bubble only)
     int    profile ;    //!< wall profile: 0 tanh, 1 erf, 2 compact quintic smoothstep
+    double s_c ;        //!< wall cutoff: f -> f/f(s_c) clipped to +-1 for |s| >= s_c; 0 = off
+    double inv_fc ;     //!< 1/f(s_c) (1 if off)
     int    dim ;        //!< the distance uses the first dim coordinates: 1 planar, 2 cylindrical, 3 spherical
     int    nb ;         //!< number of bubbles
     double bx[BAG_MAX_BUBBLES], by[BAG_MAX_BUBBLES], bz[BAG_MAX_BUBBLES] ; //!< centers
@@ -47,13 +49,25 @@ bag_step(int profile, double s)
     return tanh(s) ;
 }
 
-//! Broken fraction at the point x[3]: union of tanh bubbles, phi = 1 - prod_k (1 - phi_k),
-//! phi_k = [f((r+R)/w) - f((r-R)/w)]/2 (f = bag_step), R = v_w (t - t_k), r = distance in the first dim coordinates.
+//! bag_step rescaled to reach +-1 exactly at |s| = s_c (continuous, constant beyond); unchanged if s_c = 0.
 KOKKOS_INLINE_FUNCTION double
-bag_phi_point(bag_params_t const& p, double const* x, double t)
+bag_step_cut(bag_params_t const& p, double s)
+{
+    if ( p.s_c <= 0. ) return bag_step(p.profile, s) ;
+    if ( s >=  p.s_c ) return  1. ;
+    if ( s <= -p.s_c ) return -1. ;
+    return fmin(1., fmax(-1., bag_step(p.profile, s) * p.inv_fc)) ;
+}
+
+//! Broken fraction at the point x[3]: union of tanh bubbles, phi = 1 - prod_k (1 - phi_k),
+//! phi_k = [f((r+R)/w) - f((r-R)/w)]/2 (f = bag_step_cut), R = v_w (t - t_k), r = distance in the first dim coordinates.
+//! Only the nk bubbles listed in ks are evaluated (the others must have phi_k = 0).
+KOKKOS_INLINE_FUNCTION double
+bag_phi_point(bag_params_t const& p, double const* x, double t, int const* ks, int nk)
 {
     double q = 1. ;
-    for ( int k = 0 ; k < p.nb ; ++k ) {
+    for ( int ik = 0 ; ik < nk ; ++ik ) {
+        int const k = ks[ik] ;
         double const R = p.v_w * fmax(0., t - p.bt[k]) ;
         if ( R <= 0. ) continue ;
         double const c[3] = {p.bx[k], p.by[k], p.bz[k]} ;
@@ -64,7 +78,7 @@ bag_phi_point(bag_params_t const& p, double const* x, double t)
             r2 += dd*dd ;
         }
         double const r = sqrt(r2) ;
-        q *= 1. - 0.5 * ( bag_step(p.profile, (r + R) / p.w) - bag_step(p.profile, (r - R) / p.w) ) ;
+        q *= 1. - 0.5 * ( bag_step_cut(p, (r + R) / p.w) - bag_step_cut(p, (r - R) / p.w) ) ;
     }
     return 1. - q ;
 }
@@ -80,7 +94,7 @@ KOKKOS_INLINE_FUNCTION void bag_gauss4(double* xg, double* wg)
 //! along axis[n]: a coordinate index, or -1 for time. Coordinates on no axis are taken from x0, at time t0.
 KOKKOS_INLINE_FUNCTION double
 bag_phi_avg( bag_params_t const& p, int const* axis, double const* lo, double const* hi
-           , double const* x0, double t0 )
+           , double const* x0, double t0, int const* ks, int nk )
 {
     double xg[4], wg[4] ; bag_gauss4(xg, wg) ;
     int npt = 1 ;
@@ -94,23 +108,23 @@ bag_phi_avg( bag_params_t const& p, int const* axis, double const* lo, double co
             if ( axis[n] < 0 ) t = v ; else x[axis[n]] = v ;
             wgt *= 0.5 * wg[a] ;
         }
-        phi += wgt * bag_phi_point(p, x, t) ;
+        phi += wgt * bag_phi_point(p, x, t, ks, nk) ;
     }
     return phi ;
 }
 
 //! Average of eps over the cell [lo,hi] at time t.
 KOKKOS_INLINE_FUNCTION double
-bag_eps_cell(bag_params_t const& p, double const* lo, double const* hi, double t)
+bag_eps_cell(bag_params_t const& p, double const* lo, double const* hi, double t, int const* ks, int nk)
 {
     int const axis[3] = {0, 1, 2} ;
-    return p.eps_s - (p.eps_s - p.eps_b) * bag_phi_avg(p, axis, lo, hi, lo, t) ;
+    return p.eps_s - (p.eps_s - p.eps_b) * bag_phi_avg(p, axis, lo, hi, lo, t, ks, nk) ;
 }
 
 //! Average of eps over [t0,t1] and over the face of the cell [lo,hi] normal to d at coordinate c.
 KOKKOS_INLINE_FUNCTION double
 bag_eps_face( bag_params_t const& p, int d, double c, double const* lo, double const* hi
-            , double t0, double t1 )
+            , double t0, double t1, int const* ks, int nk )
 {
     int    axis[3] = {-1, 0, 0} ;
     double flo[3]  = {t0, 0., 0.}, fhi[3] = {t1, 0., 0.} ;
@@ -119,7 +133,32 @@ bag_eps_face( bag_params_t const& p, int d, double c, double const* lo, double c
         axis[n] = e ; flo[n] = lo[e] ; fhi[n] = hi[e] ; ++n ;
     }
     double x0[3] = {lo[0], lo[1], lo[2]} ; x0[d] = c ;
-    return p.eps_s - (p.eps_s - p.eps_b) * bag_phi_avg(p, axis, flo, fhi, x0, t0) ;
+    return p.eps_s - (p.eps_s - p.eps_b) * bag_phi_avg(p, axis, flo, fhi, x0, t0, ks, nk) ;
+}
+
+//! Bubble k over the box [lo,hi] (first dim coordinates) and the times [t0,t1], with the cutoff on:
+//! 0 if phi_k = 0 throughout, 1 if phi_k = 1 throughout, 2 otherwise (or cutoff off).
+KOKKOS_INLINE_FUNCTION int
+bag_classify(bag_params_t const& p, int k, double const* lo, double const* hi, double t0, double t1)
+{
+    if ( p.s_c <= 0. ) return 2 ;
+    double const R1 = p.v_w * fmax(0., t1 - p.bt[k]) ;
+    if ( R1 <= 0. ) return 0 ;                              // not nucleated yet
+    double const R0  = p.v_w * fmax(0., t0 - p.bt[k]) ;
+    double const cut = p.s_c * p.w * (1. + 1e-10) ;         // slack for rounding of the quadrature points
+    double const c[3] = {p.bx[k], p.by[k], p.bz[k]} ;
+    double dmin2 = 0., dmax2 = 0. ;
+    for ( int d = 0 ; d < p.dim ; ++d ) {
+        double const h = 0.5 * (hi[d] - lo[d]) ;
+        double dc = 0.5 * (lo[d] + hi[d]) - c[d] ;
+        if ( p.per[d] ) dc -= p.L[d] * round(dc / p.L[d]) ;
+        double const a = fabs(dc) ;
+        double const dlo = ( p.per[d] and a + h > 0.5 * p.L[d] ) ? 0. : fmax(0., a - h) ;  // box may wrap
+        dmin2 += dlo * dlo ; dmax2 += (a + h) * (a + h) ;
+    }
+    if ( sqrt(dmin2) - R1 >= cut ) return 0 ;               // outside by more than s_c w
+    if ( sqrt(dmax2) - R0 <= -cut ) return 1 ;              // inside by more than s_c w (then also r + R >= s_c w)
+    return 2 ;
 }
 
 /* ----------- sharp wall (w = 0): dim = 1, one bubble, exact averages ----------- */

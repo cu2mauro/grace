@@ -29,6 +29,8 @@ bag_params_t get_bag_params()
     p.dim     = get_param<int>   ("grmhd","higgsless_bag","dim") ;
     auto const prof = get_param<std::string>("grmhd","higgsless_bag","wall_profile") ;
     p.profile = prof == "erf" ? 1 : prof == "smoothstep" ? 2 : 0 ;
+    p.s_c     = get_param<double>("grmhd","higgsless_bag","wall_cutoff") ;
+    p.inv_fc  = p.s_c > 0. ? 1. / bag_step(p.profile, p.s_c) : 1. ;
 
     auto bx = get_param<std::vector<double>>("grmhd","higgsless_bag","bubbles_x") ;
     auto by = get_param<std::vector<double>>("grmhd","higgsless_bag","bubbles_y") ;
@@ -89,11 +91,21 @@ void add_bag_source_terms( double const t, double const dt, double const dtfact
             return ;
         }
 
-        new_state(VEC(i,j,k),TAU_,q) += dtfact * ( bag_eps_cell(bag, lo, hi, t) - bag_eps_cell(bag, lo, hi, t+dt) ) ;
+        // With the cutoff, eps is constant in the cell over the step (zero source) unless a wall is
+        // within s_c w; only those bubbles are evaluated.
+        int ks[BAG_MAX_BUBBLES] ; int nk = 0 ;
+        for ( int b = 0 ; b < bag.nb ; ++b ) {
+            int const cls = bag_classify(bag, b, lo, hi, t, t+dt) ;
+            if ( cls == 1 ) return ;
+            if ( cls == 2 ) ks[nk++] = b ;
+        }
+        if ( nk == 0 ) return ;
+
+        new_state(VEC(i,j,k),TAU_,q) += dtfact * ( bag_eps_cell(bag, lo, hi, t, ks, nk) - bag_eps_cell(bag, lo, hi, t+dt, ks, nk) ) ;
         int const sidx[3] = {SX_, SY_, SZ_} ;
         for ( int d = 0 ; d < bag.dim ; ++d ) {
             new_state(VEC(i,j,k),sidx[d],q) += dt * dtfact * idx(d,q)
-                * ( bag_eps_face(bag, d, hi[d], lo, hi, t, t+dt) - bag_eps_face(bag, d, lo[d], lo, hi, t, t+dt) ) ;
+                * ( bag_eps_face(bag, d, hi[d], lo, hi, t, t+dt, ks, nk) - bag_eps_face(bag, d, lo[d], lo, hi, t, t+dt, ks, nk) ) ;
         }
     }) ;
 }
