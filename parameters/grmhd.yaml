@@ -854,6 +854,9 @@ grmhd:
         (continuous, phi_k exactly 0 or 1 farther than s_c w from the wall), so cells
         and bubbles farther than s_c w from any wall are skipped. Changes the profile by
         ~2 exp(-2 s_c) (tanh), e.g. 1.2e-5 at s_c = 6; s_c >= 19.1 is bitwise tanh.
+        Faster when x = 2 s_c w / (mean bubble spacing) is below ~1.5 (e.g. 256^3,
+        32 bubbles, w = 2 dx, s_c = 12: x = 0.6, ~7x); 5-15% slower when x > ~2-5
+        (cells near every wall, nothing skipped). Suggested s_c = 12.
         0 = off (no clipping, every bubble evaluated everywhere)
     dim:
       type: int
