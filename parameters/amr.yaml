@@ -209,6 +209,7 @@ amr:
     description: >
       higgsless_wall criterion: refine within this distance of a bag-model wall
       (grmhd.higgsless_bag); elsewhere the gradient criterion on refinement_criterion_var applies.
+      The distance is widened by each cell's half-diagonal, so a wall thinner than a cell (e.g. a new bubble) is not missed.
 
   FLASH_criterion_eps:
     type: double 

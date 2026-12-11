@@ -200,7 +200,12 @@ struct higgsless_wall_criterion {
     {
         double c[3] = {0.5,0.5,0.5}, x[3] ;
         dcoords.get_physical_coordinates(i,j,k,q,c,x,1) ;
-        if ( bag_near_wall(bag, x, t, buf) ) return 1e300 ;
+        // widen by the cell's half-diagonal: a wall anywhere in the cell is caught, however thin
+        double c0[3] = {0.,0.,0.}, c1[3] = {1.,1.,1.}, x0[3], x1[3], hd2 = 0. ;
+        dcoords.get_physical_coordinates(i,j,k,q,c0,x0,1) ;
+        dcoords.get_physical_coordinates(i,j,k,q,c1,x1,1) ;
+        for ( int d = 0 ; d < GRACE_NSPACEDIM ; ++d ) hd2 += (x1[d] - x0[d]) * (x1[d] - x0[d]) ;
+        if ( bag_near_wall(bag, x, t, buf + 0.5 * sqrt(hd2)) ) return 1e300 ;
         return gradient_criterion<ViewT>{u}(VEC(i,j,k),q) ;
     }
 } ;
