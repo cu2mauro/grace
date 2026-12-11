@@ -211,6 +211,15 @@ amr:
       (grmhd.higgsless_bag); elsewhere the gradient criterion on refinement_criterion_var applies.
       The distance is widened by each cell's half-diagonal, so a wall thinner than a cell (e.g. a new bubble) is not missed.
 
+  higgsless_wall_extra_levels:
+    type: unsigned int
+    default: 0
+    range: "[0,*)"
+    description: >
+      higgsless_wall criterion: refinement levels reserved for the walls. Blocks within the wall buffer
+      may reach max_refinement_level; all other blocks are capped at max_refinement_level minus this
+      number (and coarsened to it when the walls have moved on). 0 = no cap (previous behavior).
+
   FLASH_criterion_eps:
     type: double 
     range: "(0,*)"

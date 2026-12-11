@@ -77,6 +77,8 @@ void regrid_transaction_t::evaluate_criterion() {
     /* create host and device views to hold refinement / coarsening flags */ 
     Kokkos::View<int *, default_space> d_regrid_flags("regrid_flags", nq) ; 
     auto h_regrid_flags = Kokkos::create_mirror_view(d_regrid_flags)      ;
+    Kokkos::View<int *, Kokkos::HostSpace> h_wall_flags ;  // higgsless_wall_extra_levels > 0 only
+    int wall_cap = -1 ;                                       // level cap away from walls (-1: none)
     
     std::string ref_criterion = 
         params["amr"]["refinement_criterion"].as<std::string>() ;
@@ -134,6 +136,15 @@ void regrid_transaction_t::evaluate_criterion() {
             u, bag, dcoords, get_param<double>("amr","higgsless_wall_buffer"), get_simulation_time() } ;
         evaluate_regrid_criterion( d_regrid_flags
                                  , kernel) ;
+        // extra levels at the walls only: elsewhere the level is capped at max - extra
+        int const extra = get_param<int>("amr","higgsless_wall_extra_levels") ;
+        if ( extra > 0 ) {
+            Kokkos::View<int *, default_space> d_wall("wall_flags", nq) ;
+            kernel.wall_only = true ;
+            evaluate_regrid_criterion(d_wall, kernel) ;
+            h_wall_flags = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), d_wall) ;
+            wall_cap = get_param<int>("amr","max_refinement_level") - extra ;
+        }
     } else if ( ref_criterion == "binary_tracker") {
         evaluate_binary_tracker_criterion(d_regrid_flags) ; 
     } else {
@@ -154,6 +165,12 @@ void regrid_transaction_t::evaluate_criterion() {
             GRACE_TRACE("Level {} min level {} flag {}",quad.level(),min_level,static_cast<int>(flag));
         } else {
             flag = DEFAULT_STATE ; 
+        }
+        if ( wall_cap >= 0 and h_wall_flags(iq) != REFINE ) {      // block away from every wall
+            if ( quad.level() > wall_cap )
+                flag = (quad.level() - 1 >= min_level) ? COARSEN : DEFAULT_STATE ;
+            else if ( quad.level() == wall_cap and flag == REFINE )
+                flag = DEFAULT_STATE ;
         }
         quad.set_regrid_flag(flag) ; 
     }

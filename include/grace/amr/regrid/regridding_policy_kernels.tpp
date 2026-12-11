@@ -191,6 +191,7 @@ struct higgsless_wall_criterion {
     bag_params_t bag ;
     CoordT dcoords ;
     double buf, t ;      //!< Wall buffer (length), current time
+    bool wall_only = false ; //!< true: -1e300 away from walls (marks wall blocks only)
 
     double GRACE_ALWAYS_INLINE GRACE_HOST_DEVICE
     operator()  ( VEC( int const & i
@@ -206,6 +207,7 @@ struct higgsless_wall_criterion {
         dcoords.get_physical_coordinates(i,j,k,q,c1,x1,1) ;
         for ( int d = 0 ; d < GRACE_NSPACEDIM ; ++d ) hd2 += (x1[d] - x0[d]) * (x1[d] - x0[d]) ;
         if ( bag_near_wall(bag, x, t, buf + 0.5 * sqrt(hd2)) ) return 1e300 ;
+        if ( wall_only ) return -1e300 ;
         return gradient_criterion<ViewT>{u}(VEC(i,j,k),q) ;
     }
 } ;
