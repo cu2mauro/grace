@@ -49,6 +49,7 @@
 #include <grace/IO/diagnostics/co_tracker.hh>
 #include <grace/system/nan_check.hh>
 #include <grace/physics/b_field_injection.hh>
+#include <grace/physics/higgsless_bag.hh>
 #if GRACE_METRIC_EVOL == GRACE_METRIC_EVOL_Z4
 #endif
 #ifdef GRACE_ENABLE_PARTICLES
@@ -84,6 +85,7 @@ int main(int argc, char* argv[])
     int64_t diagnostic_output_every =
         grace::get_param<int64_t>("IO","diagnostic_output_every") ;
     /**********************************************************************************/
+    grace::update_bag_phi() ;
     if ( grace::get_param<bool>("IO","do_initial_output") ) {
         GRACE_INFO("Performing initial output") ; 
         grace::IO::write_cell_output(volume_output_every>0,plane_surface_output_every>0,sphere_surface_output_every>0) ;
@@ -168,6 +170,7 @@ int main(int argc, char* argv[])
                 #endif 
             } 
         }
+        grace::update_bag_phi(iter) ;
         if(    (volume_output_every>0) 
            or  (plane_surface_output_every>0) 
            or  (sphere_surface_output_every>0) ) 

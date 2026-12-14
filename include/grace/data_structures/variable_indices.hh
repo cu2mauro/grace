@@ -285,6 +285,7 @@ enum aux_var_idx : int {
     BDIV_,
     C2P_DENS_ERR_,
     C2P_ERR_,
+    PHI_,
     #ifdef GRACE_ENABLE_M1
     KAPPAA_,
     KAPPAS_,

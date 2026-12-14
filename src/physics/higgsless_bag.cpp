@@ -10,6 +10,7 @@
 #include <grace/coordinates/coordinate_systems.hh>
 #include <grace/utils/grace_utils.hh>
 #include <grace/errors/assert.hh>
+#include <grace/system/runtime_functions.hh>
 
 #include <vector>
 
@@ -107,6 +108,53 @@ void add_bag_source_terms( double const t, double const dt, double const dtfact
             new_state(VEC(i,j,k),sidx[d],q) += dt * dtfact * idx(d,q)
                 * ( bag_eps_face(bag, d, hi[d], lo, hi, t, t+dt, ks, nk) - bag_eps_face(bag, d, lo[d], lo, hi, t, t+dt, ks, nk) ) ;
         }
+    }) ;
+}
+
+// phi is the cell average used by the source (eps_cell = eps_s - (eps_s - eps_b) phi), evaluated at the
+// current time on all cells incl. ghosts; recomputed only when written, so it is not kept up to date otherwise.
+void update_bag_phi( int64_t const iter )
+{
+    using namespace Kokkos ;
+    auto const bag = get_bag_params() ;
+    if ( !bag.enabled ) return ;
+    if ( iter >= 0 ) {
+        bool due = false ;
+        for ( std::string const key : { "volume_output_every", "plane_surface_output_every", "sphere_surface_output_every"
+                                      , "scalar_output_every", "info_output_every" } ) {
+            auto const every = get_param<int64_t>("IO", key) ;
+            due = due or ( every > 0 and iter % every == 0 ) ;
+        }
+        if ( !due ) return ;
+    }
+    double const t = get_simulation_time() ;
+
+    DECLARE_GRID_EXTENTS ;
+    auto dcoords = grace::coordinate_system::get().get_device_coord_system() ;
+    auto& aux    = grace::variable_list::get().getaux() ;
+
+    auto policy = MDRangePolicy<Rank<GRACE_NSPACEDIM+1>> (
+          {VEC(0,0,0),0}
+        , {VEC(nx+2*ngz,ny+2*ngz,nz+2*ngz),nq} ) ;
+
+    parallel_for( GRACE_EXECUTION_TAG("IO","higgsless_bag_phi")
+                , policy
+                , KOKKOS_LAMBDA (VEC(int const& i, int const& j, int const& k), int const& q) {
+        double c_lo[3] = {0.,0.,0.}, c_hi[3] = {1.,1.,1.} ;
+        double lo[3], hi[3] ;
+        dcoords.get_physical_coordinates(i,j,k,q,c_lo,lo,1) ;
+        dcoords.get_physical_coordinates(i,j,k,q,c_hi,hi,1) ;
+
+        if ( bag.w <= 0. ) { aux(VEC(i,j,k),PHI_,q) = bag_sharp_fraction(bag, lo[0], hi[0], t) ; return ; }
+
+        int ks[BAG_MAX_BUBBLES] ; int nk = 0 ;
+        for ( int b = 0 ; b < bag.nb ; ++b ) {
+            int const cls = bag_classify(bag, b, lo, hi, t, t) ;
+            if ( cls == 1 ) { aux(VEC(i,j,k),PHI_,q) = 1. ; return ; }
+            if ( cls == 2 ) ks[nk++] = b ;
+        }
+        int const axis[3] = {0, 1, 2} ;
+        aux(VEC(i,j,k),PHI_,q) = nk == 0 ? 0. : bag_phi_avg(bag, axis, lo, hi, lo, t, ks, nk) ;
     }) ;
 }
 

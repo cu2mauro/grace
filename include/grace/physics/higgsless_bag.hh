@@ -216,6 +216,10 @@ bag_near_wall(bag_params_t const& p, double const* x, double t, double buf)
 void add_bag_source_terms( double const t, double const dt, double const dtfact
                          , var_array_t& new_state ) ;
 
+//! Fills aux "phi" (cell-averaged broken fraction at the current time) if an output or reduction
+//! is due at iter (iter < 0: always). No-op when the bag model is off.
+void update_bag_phi( int64_t const iter = -1 ) ;
+
 }
 
 #endif /* GRACE_PHYSICS_HIGGSLESS_BAG_HH */

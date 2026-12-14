@@ -404,6 +404,7 @@ void register_variables() {
     register_aux_scalar(BDIV_, "Bdiv") ; 
     register_aux_scalar(C2P_DENS_ERR_,"c2p_dens_corr") ; 
     register_aux_scalar(C2P_ERR_,"c2p_err") ;
+    register_aux_scalar(PHI_,"phi") ;
 
     #ifdef GRACE_ENABLE_M1
     // m1 
