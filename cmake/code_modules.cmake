@@ -2,6 +2,7 @@
 # (Burgers and scalar-advection were dropped years ago; their source
 # files no longer exist.)  Optional add-ons sit alongside it.
 option(GRACE_ENABLE_M1 "Enable M1 radiation transport" OFF)
+option(GRACE_ENABLE_GW_UIJ "Evolve linearized GWs u_ij on flat space (12 extra evolved fields)" OFF)
 option(GRACE_FREEZE_HYDRO "Freeze hydrodynamics evolution" OFF)
 
 # First-Order Flux Correction.  Stage-3 flagger + stage-4 donor-cell/LLF

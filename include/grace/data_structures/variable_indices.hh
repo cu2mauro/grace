@@ -266,6 +266,11 @@ enum evol_fd_var_cc_idx : int {
     BDRIVERY_,
     BDRIVERZ_,
     #endif
+    #ifdef GRACE_ENABLE_GW_UIJ
+    // linearized GWs (gw_uij): u_ij and p_ij = d_t u_ij, symmetric, xx xy xz yy yz zz
+    GWUXX_, GWUXY_, GWUXZ_, GWUYY_, GWUYZ_, GWUZZ_,
+    GWPXX_, GWPXY_, GWPXZ_, GWPYY_, GWPYZ_, GWPZZ_,
+    #endif
     N_EVOL_VARS
 } ; 
 

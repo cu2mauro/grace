@@ -165,6 +165,7 @@ namespace grace {
 // 7. Optional physics modules
 //=====================================================================
 #cmakedefine GRACE_ENABLE_M1
+#cmakedefine GRACE_ENABLE_GW_UIJ
 #cmakedefine GRACE_ENABLE_PARTICLES
 
 #ifdef GRACE_ENABLE_M1

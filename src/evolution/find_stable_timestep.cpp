@@ -36,6 +36,7 @@
 #include <grace/utils/riemann_solvers.hh>
 #include <grace/parallel/mpi_wrappers.hh>
 #include <grace/physics/grmhd.hh>
+#include <grace/physics/gw_uij.hh>
 #include <grace/physics/eos/eos_base.hh>
 #include <grace/physics/eos/eos_storage.hh>
 #ifdef GRACE_ENABLE_M1
@@ -98,6 +99,7 @@ void find_stable_timestep_impl() {
     m1_equations_system_t m1_eq_system(state,sstate,aux) ;
     #endif 
     double dt_local ; 
+    double const cmin = gw_uij_enabled() ? 1. : 0. ;   // u_ij propagates at c = 1
 
     MDRangePolicy<Rank<GRACE_NSPACEDIM+1>,default_execution_space>
         policy( {VEC(ngz,ngz,ngz),0}, {VEC(nx+ngz,ny+ngz,nz+ngz),nq}) ; 
@@ -114,6 +116,7 @@ void find_stable_timestep_impl() {
         #else 
         double cmax = 1 ; 
         #endif 
+        cmax = cmax > cmin ? cmax : cmin ;
         double L = dx(0,q);        
         dtmax = dtmax > CFL/cmax*L ? CFL/cmax*L : dtmax ;  
 

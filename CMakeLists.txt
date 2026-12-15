@@ -406,6 +406,7 @@ endmacro()
 
 _grace_bool_label(GRACE_ENABLE_PARTICLES    _grace_particles)
 _grace_bool_label(GRACE_ENABLE_M1           _grace_m1)
+_grace_bool_label(GRACE_ENABLE_GW_UIJ       _grace_gw_uij)
 _grace_bool_label(GRACE_ENABLE_FOFC         _grace_fofc)
 _grace_bool_label(GRACE_ENABLE_LORENE       _grace_lorene)
 _grace_bool_label(GRACE_ENABLE_FUKA         _grace_fuka)
@@ -447,6 +448,7 @@ set(_grace_summary
 "  ---------------------------------------------------------\n"
 "  Particles           : ${_grace_particles}\n"
 "  M1 radiation        : ${_grace_m1}\n"
+"  GW u_ij             : ${_grace_gw_uij}\n"
 "  ---------------------------------------------------------\n"
 "  LORENE ID           : ${_grace_lorene}\n"
 "  FUKA ID             : ${_grace_fuka}\n"

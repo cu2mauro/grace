@@ -895,3 +895,23 @@ grmhd:
       default: []
       description: >
         Nucleation times t_k
+
+  gw_uij:
+    type: schema
+    description: >
+      Linearized GWs on flat space (Cowling, Cartesian), Hindmarsh et al. 2014:
+      d_t u_ij = p_ij, d_t p_ij = lap u_ij + (e+p) z_i z_j (G factored out:
+      h_ij^TT = 16 pi G Lambda u_ij). Evolved fields gw_u, gw_udot; the time step
+      uses signal speed >= 1 when on.
+    enabled:
+      type: bool
+      default: false
+      description: >
+        Evolve u_ij
+    t_start:
+      type: double
+      default: 0.0
+      range: "(*,*)"
+      description: >
+        Source switched on at the first step with t >= t_start (u = p = 0 before):
+        start of the GW time-integration window
